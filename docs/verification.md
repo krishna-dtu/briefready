@@ -1,21 +1,19 @@
-# What was tested
+# Verification
 
-The application and test code at commit c61523f was cloned into an empty directory on 31 December 2026. npm installed from the lockfile. The full check passed on Linux with Node 24.24.0 and headless Chromium 158.0.8127.0. Later documentation changes do not alter the tested runtime. [The condensed run log](test-run.txt) records the checks.
+The following checks cover the Next.js application in this repository. To reproduce them, follow [Run the tests](../README.md#run-the-tests) with Node.js 24 and Chromium.
 
 | Check | Observed result |
 | --- | --- |
 | TypeScript and production build | Passed |
-| Vitest | 101 passed across 53 review and draft checks, 40 decision and language checks and 8 provider and route checks |
-| Playwright | The same 18 tests passed on both local targets, Next.js and the worker |
-| Production start | npm start on a supplied port served the page and returned a successful health response with cloud review disabled |
-| Optional Gemini provider | Simulated success, bad structure, unsupported excerpts, errors, quota and timeout. No live key used |
-| Hosted build | Rebuilt all nine embedded assets. The clean worker matched the deployed source byte for byte |
-| Signed-out production check | Public editor and health endpoint returned 200. The bakery reply created the expected sixth task |
-| External users | No participant sessions recorded |
+| Vitest | 101 tests passed. These include 53 review and draft checks, 40 decision and language checks and 8 provider and route checks. |
+| Playwright | 18 tests passed against the local production server in fresh Chromium contexts. |
+| Production start | `npm start` served the editor and health endpoint on a supplied port with cloud review disabled. |
+| Optional Gemini provider | Simulated success, malformed responses, unsupported excerpts, quota limits and timeouts. No live key used. |
+| External users | No participant sessions recorded. |
 
-## Public review on 31 December 2026
+## Try a client reply
 
-The [published editor](https://briefready-clearscope.rifeion32.chatgpt.site) opened without a login. The [health endpoint](https://briefready-clearscope.rifeion32.chatgpt.site/api/health) reported a healthy application with cloud review off. The bakery example produced seven confirmed findings, two unclear items and four missing decisions. Selecting a source quote and recording an enquiry-form reply in **Questions** added “Connect the enquiry form to the bakery inbox” to the checklist with a recorded-reply label. The full automated browser suite ran locally on the Next.js production build and again using the worker bundle with a local HTTP adapter. The two runs cover the same 18 tests. The public check covered this one journey.
+Select **Bakery website** and **Review request**. Under **Questions**, record a reply to the contact page question. Choose **Brief and checklist** and enter “Connect the enquiry form to the bakery inbox” as the agreed task. Update the brief and confirm the task appears on the checklist. Check the previous decision under **Changes**. Save a working file, reopen it in another browser session and confirm that the task is still there.
 
 ## What the fixture counts mean
 
@@ -57,4 +55,4 @@ Horizontal overflow was checked at 320, 390, 768 and 1366 CSS pixels. The automa
 
 ## Recheck after changes
 
-Open the production link in a new private window. Use only test data. Repeat the example above, click a quote, edit the brief and copy a question. Check a second request with a different scope. Verify that `GET /api/health` reports the intended cloud setting. Separately verify anonymous repository access and the PDF link in Drive. A configured secret alone is not proof of a working live model.
+Open the production link in a new private window. Use only test data. Repeat the example above, click a quote, edit the brief and copy a question. Check a second request with a different scope. Verify that `GET /api/health` reports the intended cloud setting. A configured secret alone is not proof of a working live model.

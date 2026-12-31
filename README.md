@@ -1,6 +1,6 @@
 # BriefReady
 
-[Open the public app](https://briefready-clearscope.rifeion32.chatgpt.site) · [Test record](docs/verification.md) · [Example export](docs/round-one-example.txt)
+[Run locally](#run-locally) · [Deploy on Render](#deploy-on-render) · [Test record](docs/verification.md) · [Example export](docs/round-one-example.txt)
 
 A freelancer gets a message asking for a contact page. Does the client expect a phone number, or a working form that sends enquiries? BriefReady keeps the page in scope and puts that distinction in the next client conversation.
 
@@ -33,23 +33,29 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). For a production build, run
 5. Try editing the brief or flagging a finding. Edits affect one output. Flagging changes a shared finding and can reset related edits after confirmation. Copy the questions, export text or print a PDF through the browser.
 6. For a private, editable copy use **Save review** → **Save working file (.json)**. Open the file via **Open review** in a new tab. It contains the original request, review state and replies. Keep that file private.
 
-## Hosting
+## Deploy on Render
 
-The public [ChatGPT Site](https://briefready-clearscope.rifeion32.chatgpt.site) uses the same React editor, styles and analysis code as the Next.js application. Run `npm run build:worker` to bundle and check the self-contained worker at `.worker/index.js`. This command builds locally and never publishes. `scripts/worker-entry.js` serves the embedded assets and API routes. The hosted demo runs with the browser engine only.
+Use Node.js 24. The project runs as a Next.js web service. Its server provides the health check and the optional Gemini endpoint.
 
-**Vercel** can host the Next.js version. Push the source directory to a public Git repository, import the repository, set the root to the directory containing `package.json` and use the Next.js preset with Node 24. Leave secrets unset for the standard review. Open the resulting production URL while signed out.
-
-**Render** can use the included `render.yaml` Blueprint. Alternatively, create a Node **Web Service** with the following settings.
+1. Put the contents of this folder in your repository. Check that `package.json`, `package-lock.json`, `render.yaml` and the `app` folder are visible at the top level.
+2. Connect that repository to Render. A **Blueprint** can read `render.yaml` directly. It specifies a free web service. Review the plan and settings before creating the service.
+3. Alternatively, create a **Web Service** manually using the values below. Leave the root directory empty when the files are at the repository root.
+4. Once the deploy completes, open `/api/health` on the service. Without a key it should return `{"ok":true,"cloudAvailable":false}`. Open the homepage in a private window and try the bakery example.
 
 | Setting | Value |
 | --- | --- |
-| Build | `npm ci --include=dev && npm run build` |
-| Start | `npm start` |
-| Health check | `/api/health` |
-| Node | 24 |
-| Required environment variables | None |
+| Runtime | Node |
+| Node version | 24 |
+| Build command | `npm ci --include=dev && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Required secrets | None |
 
-Use a server-capable deployment for the health and optional analysis endpoints. See [Vercel's Next.js guide](https://vercel.com/docs/frameworks/full-stack/nextjs) and [Render's Next.js guide](https://render.com/docs/deploy-nextjs-app).
+The server listens on all interfaces and uses the port assigned by Render. To enable the optional second review, set `GEMINI_API_KEY` in the service’s **Environment** settings, save and redeploy. Leave `GEMINI_MODEL` unset to use the default. Keep the key out of your repository and browser code.
+
+With a key present, choose **Include Gemini review**, then **Allow for this review**. Try a fictional request. **Browser + Gemini review** confirms that the provider returned a usable response. A fallback notice means the browser completed the review on its own. See [Optional Gemini review](#optional-gemini-review) for testing, quotas and privacy details.
+
+[Render’s guide to deploying Next.js](https://render.com/docs/deploy-nextjs-app)
 
 ## What runs where
 
@@ -91,7 +97,7 @@ Only simulated responses were used for the test suite. To check your own provide
 - A quote establishes where words came from. It does not prove that the interpretation is right. Check implicit requirements, current versus proposed work, who owns tasks, specialist terms, bundled conditions and multiple milestones. The rules distinguish common named milestones but can miss nested conditions and unfamiliar phrasing. Flag or correct a finding before sharing.
 - Clipboard access can be blocked. Paste directly or use the manual copy dialog. Printing uses the browser, so its PDF options vary by device.
 
-## Verify a checkout
+## Run the tests
 
 Install Chromium for Playwright once, then run the full check.
 
@@ -104,13 +110,6 @@ On bare Linux machines, Playwright may require `npx playwright install --with-de
 
 `npm test` runs Vitest and reports fixture counts. `npm run typecheck` checks TypeScript. `npm run test:e2e` runs Playwright against an existing production build. For the evidence, sample definitions and limitations, read [the test record](docs/verification.md). A [short task sheet](docs/user-study.md) is included for a future usability session.
 
-To run the same 18 browser tests on the worker used for the public site, run the following from the repository root. The second command starts a temporary local server on port 3210 with cloud review disabled. No client text is sent to a live model.
-
-```sh
-npm run build:worker
-npx playwright test -c playwright.worker.config.ts
-```
-
 ## Next three changes
 
 1. **Watch three freelancers scope a job.** Use the [task sheet](docs/user-study.md). Compare manual and assisted work on two similar requests. Record missed decisions, unsupported commitments, time and whether anyone needs help. Fix the most common obstacle first.
@@ -119,6 +118,6 @@ npx playwright test -c playwright.worker.config.ts
 
 ## Contributions and sources
 
-Krishna Joshi is ClearScope’s sole participant and project lead. He supplied the approved proposal, set the scope and visual direction, and is responsible for review, deployment and submission. ChatGPT with Codex generated substantial parts of the code, including the interface, illustrations, extraction and draft logic, optional API, tests, documentation and build report. The test fixtures were produced with that assistance. No independent user research is claimed.
+Krishna Joshi is the project lead and sole participant for ClearScope. He supplied the Round 1 proposal and directed the scope and visual design. OpenAI’s coding tools, including Codex, helped write and review the interface, analysis logic and Gemini integration, create illustrations, prepare documentation and test edge cases. The test requests are synthetic.
 
-The application was written for this brief. No third-party product template, pretrained local model, external dataset or earlier application code was imported. The setup uses standard Next.js conventions. Next.js, React and React DOM provide the application runtime. TypeScript, Zod, Lucide, DM Sans, Noto Sans Devanagari and Source Serif 4 support development and presentation. esbuild packages the hosted edition. Vitest, Playwright, axe-core and Prettier support verification and formatting. Package versions are pinned in `package-lock.json`. [Redistributed notices](docs/licenses/) cover the bundled fonts, icons and selected runtime packages. See the [Next.js licence](https://github.com/vercel/next.js/blob/canary/license.md).
+The application was written for this brief. No third-party product template, pretrained local model, external dataset or earlier application code was imported. The setup uses standard Next.js conventions. Next.js, React and React DOM provide the application runtime. TypeScript, Zod, Lucide, DM Sans, Noto Sans Devanagari and Source Serif 4 support development and presentation. The optional Gemini check uses esbuild. Vitest, Playwright, axe-core and Prettier support verification and formatting. Package versions are pinned in `package-lock.json`. [Redistributed notices](docs/licenses/) cover the bundled fonts, icons and selected runtime packages. See the [Next.js licence](https://github.com/vercel/next.js/blob/canary/license.md).

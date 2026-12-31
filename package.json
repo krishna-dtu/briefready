@@ -13,8 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
-    "check:gemini": "node scripts/check-gemini.mjs",
-    "build:worker": "node scripts/build-worker.mjs"
+    "check:gemini": "node scripts/check-gemini.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",

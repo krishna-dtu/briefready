@@ -1,0 +1,38 @@
+PROJECT BRIEF · DRAFT FOR REVIEW
+
+Project
+• Website
+
+Deliverables
+• Contact page
+
+Requirements
+• Mobile-compatible layout
+
+Responsibilities
+• I will send the logo
+
+Open decisions
+• Page list — To be confirmed
+• Contact page behaviour — To be confirmed
+• Timing · quickly — To be confirmed
+• Acceptance criteria — To be confirmed
+• Copy and images — To be confirmed
+• Style · modern — To be confirmed
+• Budget — To be confirmed
+
+DELIVERABLES
+
+[ ] Website
+[ ] Contact page
+[ ] Mobile-compatible layout
+
+QUESTIONS FOR THE CLIENT
+
+1. Apart from the contact page, which pages and features should we include?
+2. Should the contact page list details or let visitors send an enquiry?
+3. What date should the first version be ready for?
+4. Who will sign off, and what needs to work for approval?
+5. Who will provide the copy and images, and when?
+6. Could you share a reference for the look and feel you have in mind?
+7. Is there a spending limit or range to plan around?

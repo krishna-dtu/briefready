@@ -196,21 +196,37 @@ for (const status of [200, 502]) {
         calls++;
         return r.fulfill({
           status,
-          json: { items: [{ quote: "Parcel dimensions", kind: "Constraint" }] },
+          json:
+            status === 200
+              ? {
+                  items: [{ quote: "Parcel dimensions", kind: "Constraint" }],
+                  model: "gemini-helium",
+                  usedFallback: false,
+                }
+              : { code: "QUOTA" },
         });
       });
       await page.reload();
-      await button(page, "Include Gemini review").click();
+      await request(page).fill("Build a website. Parcel dimensions.");
+      await button(page, "Review with Gemini").click();
       await expect(page.getByRole("dialog")).toContainText("Google");
       expect(calls).toBe(0);
       await button(page, "Allow for this review").click();
-      await load(page, "Build a website. Parcel dimensions.");
+      await expect(
+        page.getByRole("heading", { name: "Brief review." }),
+      ).toBeVisible();
       expect(calls).toBe(1);
-      if (status === 200)
+      if (status === 200) {
+        await expect(page.locator(".under")).toContainText(
+          "Reviewed with Gemini Helium",
+        );
         await expect(page.locator(".Unclear")).toContainText(
           "Parcel dimensions",
         );
-      else await expect(page.locator(".warning")).toContainText("unavailable");
+      } else {
+        await expect(page.locator(".warning")).toContainText("unavailable");
+        await expect(page.locator(".warning")).toContainText("usage quota");
+      }
       await expect(page.locator(".Confirmed")).toContainText("Website");
     },
   );
@@ -261,3 +277,38 @@ for (const width of [320, 390, 768, 1366]) {
     },
   );
 }
+
+test("on a narrow screen, Gemini consent is optional and a backup review identifies its model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let calls = 0;
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { cloudAvailable: true } }),
+  );
+  await page.route("**/api/analyze", (r) => {
+    calls++;
+    return r.fulfill({
+      json: {
+        items: [{ quote: "Parcel dimensions", kind: "Constraint" }],
+        model: "gemini-3.8-flash",
+        usedFallback: true,
+      },
+    });
+  });
+  await page.reload();
+  await expect(button(page, "Review with Gemini")).toBeVisible();
+  await noOverflow(page);
+  await request(page).fill("Build a website. Parcel dimensions.");
+  await button(page, "Review with Gemini").click();
+  await expect(page.getByRole("dialog")).toContainText("Google");
+  await button(page, "Cancel").click();
+  expect(calls).toBe(0);
+  await button(page, "Review with Gemini").click();
+  await button(page, "Allow for this review").click();
+  await expect(page.locator(".under")).toContainText(
+    "Reviewed with Gemini 3.8 Flash (backup model)",
+  );
+  expect(calls).toBe(1);
+  await noOverflow(page);
+});

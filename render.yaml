@@ -9,5 +9,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      - key: GEMINI_MODEL
+        value: gemini-helium
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"

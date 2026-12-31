@@ -26,7 +26,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). For a production build, run
 
 ## Try a decision from start to finish
 
-1. Choose **Bakery website**, then **Review request**. Select the quote under **Photo gallery** to highlight the source. Check why “soon” is unclear and why supplying copy remains an open question.
+1. Choose **Bakery website**, then **Review request** (or **Browser only**, if Gemini is configured). Select the quote under **Photo gallery** to highlight the source. Check why “soon” is unclear and why supplying copy remains an open question.
 2. In **Questions**, find the contact page question. Choose **Record reply** and enter “Visitors should be able to send an enquiry to the bakery inbox.”
 3. Choose **Brief and checklist**, enter “Connect the enquiry form to the bakery inbox” and select **Update brief**. Check the new task. The answer is attributed to the person recording it. The original request is unchanged.
 4. Open **Changes (1)**, then **Review reply**. Switch to **Out of scope** if the client now wants just a phone number. The form task disappears. **Reopen** returns the question to the list. A revision shows the old and new decisions.
@@ -40,7 +40,7 @@ Use Node.js 24. The project runs as a Next.js web service. Its server provides t
 1. Put the contents of this folder in your repository. Check that `package.json`, `package-lock.json`, `render.yaml` and the `app` folder are visible at the top level.
 2. Connect that repository to Render. A **Blueprint** can read `render.yaml` directly. It specifies a free web service. Review the plan and settings before creating the service.
 3. Alternatively, create a **Web Service** manually using the values below. Leave the root directory empty when the files are at the repository root.
-4. Once the deploy completes, open `/api/health` on the service. Without a key it should return `{"ok":true,"cloudAvailable":false}`. Open the homepage in a private window and try the bakery example.
+4. Once the deploy completes, open `/api/health` on the service. Without a key it should return `{"ok":true,"version":"2.1.1","cloudAvailable":false}`. Open the homepage in a private window and try the bakery example.
 
 | Setting | Value |
 | --- | --- |
@@ -51,9 +51,9 @@ Use Node.js 24. The project runs as a Next.js web service. Its server provides t
 | Health check path | `/api/health` |
 | Required secrets | None |
 
-The server listens on all interfaces and uses the port assigned by Render. To enable the optional second review, set `GEMINI_API_KEY` in the service’s **Environment** settings, save and redeploy. Leave `GEMINI_MODEL` unset to use the default. Keep the key out of your repository and browser code.
+The server listens on all interfaces and uses the port assigned by Render. To enable the optional second review, set `GEMINI_API_KEY` in the service’s **Environment** settings, save and redeploy. Set `GEMINI_MODEL=gemini-helium` or leave the variable unset to use the same default. Keep the key out of your repository and browser code.
 
-With a key present, choose **Include Gemini review**, then **Allow for this review**. Try a fictional request. **Browser + Gemini review** confirms that the provider returned a usable response. A fallback notice means the browser completed the review on its own. See [Optional Gemini review](#optional-gemini-review) for testing, quotas and privacy details.
+With a key present, enter a fictional request, choose **Review with Gemini**, then **Allow for this review**. **Reviewed with Gemini Helium** or **Reviewed with Gemini 3.8 Flash** confirms that the corresponding provider call returned a usable response. The result identifies a backup model when it is used. A fallback notice means the browser completed the review on its own. See [Optional Gemini review](#optional-gemini-review) for testing, quotas and privacy details.
 
 [Render’s guide to deploying Next.js](https://render.com/docs/deploy-nextjs-app)
 
@@ -77,18 +77,18 @@ Unresolved decisions remain in the brief even if the question list reaches seven
 
 ### Optional Gemini review
 
-The browser-only route is the default. To offer an extra review, copy `.env.example` to `.env.local` or use the host’s server-side environment settings.
+The browser-only route remains available without a key or consent. To offer an extra review, copy `.env.example` to `.env.local` or use the host’s server-side environment settings.
 
 | Variable | Purpose |
 | --- | --- |
 | `GEMINI_API_KEY` | Server-only key. Blank disables the option. Never use a public variable or commit a key. |
-| `GEMINI_MODEL` | Defaults to `gemini-3.8-flash`. Set a model your account can use with structured output on the Interactions API. |
+| `GEMINI_MODEL` | Defaults to `gemini-helium`. Set a model your account can use with structured output on the Interactions API. |
 
-Restart the server after editing variables. The control appears only when the server has a key. The availability flag only checks whether a key is set. After consent, the server sends the full request to Google with `store: false`. It asks for exact source excerpts in a small JSON schema and rejects invalid records with Zod. A provider-only suggestion can appear as Unclear. It cannot promote a claim to Confirmed. A model warning can move a matching claim to Unclear or suggest a question. The local engine controls the final order.
+Restart the server after editing variables. The Gemini button appears only when the server has a key. The availability flag only checks whether a key is set. After consent, the server sends the full request to Google with `store: false`. It asks for exact source excerpts in a small JSON schema and rejects invalid records with Zod. A provider-only suggestion can appear as Unclear. It cannot promote a claim to Confirmed. A model warning can move a matching claim to Unclear or suggest a question. The local engine controls the final order.
 
-The browser waits up to 20 seconds. The provider call has a 19-second total budget with at most one retry for transient failures or invalid responses. The app keeps the local review available after failure. The server limits request bytes, character count and cloud attempts to 12 per minute per running instance. This shared counter resets on restart and does not protect multiple replicas. Apply provider quotas and host-level rate limits before exposing a paid key.
+The browser waits up to 35 seconds. The provider call has a 32-second total budget with at most one retry. Helium is the default and can fall back to Gemini 3.8 Flash on model availability, quota, provider, connection or invalid-response failures. Explicitly configuring either of these models preserves the other as its backup. The first attempt has up to 70% of the time budget, leaving time for the second. Custom models retain their configured selection. Both known models use low thinking. Rejected credentials stop immediately. Render logs show only a short error category and HTTP status; the editor explains the same category when possible. The app keeps the local review available after failure. The server limits request bytes, character count and cloud attempts to 12 per minute per running instance. This shared counter resets on restart and does not protect multiple replicas. Apply provider quotas and host-level rate limits before exposing a paid key.
 
-Only simulated responses were used for the test suite. To check your own provider access, run `npm run check:gemini` after setting a server key. This sends a synthetic example to Google and can use paid quota. It exits with code 2 when the key is missing. A successful response verifies the integration for that example only. See [structured output](https://ai.google.dev/gemini-api/docs/structured-output) and [provider terms](https://ai.google.dev/gemini-api/terms).
+Only simulated responses were used for the test suite. To check your own provider access, run `npm run check:gemini` after setting a server key. This sends a synthetic example to Google and can use paid quota. It exits with code 2 when the key is missing. A successful response verifies the integration for that example only. If the editor reports that Gemini is unavailable, look for the `[gemini]` category in Render logs. AUTH indicates that Google rejected the key or permissions, QUOTA indicates a usage limit, MODEL indicates model availability, REQUEST indicates a rejected configuration, INVALID_OUTPUT indicates that the structured reply could not be matched safely, and TIMEOUT, PROVIDER or NETWORK indicate service or connectivity failures. The health endpoint reports the release version and key presence only. Once deployed, run `npm run check:deployment -- https://your-app.onrender.com` from this repository to send a fictional request through the public server. This requires no local key and uses the deployed key’s quota. See [structured output](https://ai.google.dev/gemini-api/docs/structured-output) and [provider terms](https://ai.google.dev/gemini-api/terms).
 
 ## Privacy and limits
 

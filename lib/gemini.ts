@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { kinds, type Candidate } from "./review";
+import type { CloudCode } from "./cloud-status";
 
 const Shape = z
   .object({
@@ -20,6 +21,7 @@ const Shape = z
   })
   .strict();
 const ResponseShape = z.object({
+  status: z.literal("completed").optional(),
   steps: z.array(
     z.object({ type: z.string(), content: z.unknown().optional() }),
   ),
@@ -70,34 +72,87 @@ export function parseResult(payload: unknown, source: string): Candidate[] {
   if (result.items.length && !good.length) throw new Error("No valid excerpts");
   return good;
 }
-export async function getCandidates(
+
+export const DEFAULT_MODEL = "gemini-helium";
+const FALLBACK_MODEL = "gemini-3.8-flash";
+const knownModel = (model: string) =>
+  model === DEFAULT_MODEL || model === FALLBACK_MODEL;
+
+export class GeminiError extends Error {
+  constructor(
+    public readonly code: CloudCode,
+    public readonly upstreamStatus?: number,
+  ) {
+    super(code);
+    this.name = "GeminiError";
+  }
+}
+
+// Never include Google's raw error message, user text or credentials in diagnostics.
+async function providerFailure(res: Response): Promise<GeminiError> {
+  if (res.status === 429) return new GeminiError("QUOTA", 429);
+  if (res.status === 401 || res.status === 403)
+    return new GeminiError("AUTH", res.status);
+  if (res.status === 404) return new GeminiError("MODEL", 404);
+  if (res.status >= 500) return new GeminiError("PROVIDER", res.status);
+  if (res.status === 400) {
+    const body = await res.json().catch(() => null);
+    const details = body?.error?.details;
+    if (
+      Array.isArray(details) &&
+      details.some((d) =>
+        [
+          "API_KEY_INVALID",
+          "API_KEY_EXPIRED",
+          "API_KEY_SERVICE_BLOCKED",
+          "API_KEY_HTTP_REFERRER_BLOCKED",
+          "API_KEY_IP_ADDRESS_BLOCKED",
+        ].includes(d?.reason),
+      )
+    )
+      return new GeminiError("AUTH", 400);
+  }
+  return new GeminiError("REQUEST", res.status);
+}
+
+export async function getGeminiReview(
   source: string,
   key: string,
   model: string,
   send = fetch,
-  timeout = 19000,
+  timeout = 32000,
 ) {
   const until = Date.now() + timeout;
+  let activeModel = model;
+  let failure = new GeminiError("TIMEOUT");
   for (let attempt = 0; attempt < 2; attempt++) {
     const remaining = until - Date.now();
     if (remaining <= 0) break;
+    const signal = AbortSignal.timeout(
+      attempt === 0 && knownModel(activeModel)
+        ? Math.max(1, Math.min(remaining, Math.ceil(timeout * 0.7)))
+        : remaining,
+    );
     try {
       const res = await send(
         "https://generativelanguage.googleapis.com/v1beta/interactions",
         {
           method: "POST",
           cache: "no-store",
-          signal: AbortSignal.timeout(remaining),
+          signal,
           headers: {
             "x-goog-api-key": key,
             "Content-Type": "application/json",
             "Api-Revision": "2026-05-20",
           },
           body: JSON.stringify({
-            model,
+            model: activeModel,
             store: false,
             system_instruction: system,
             input: source,
+            ...(knownModel(activeModel)
+              ? { generation_config: { thinking_level: "low" } }
+              : {}),
             response_format: {
               type: "text",
               mime_type: "application/json",
@@ -107,13 +162,59 @@ export async function getCandidates(
         },
       );
       if (!res.ok) {
-        if (res.status < 500) break;
-        continue;
+        failure = await providerFailure(res);
+        // The default model may have a separate quota or be unavailable to the
+        // configured project. Use one alternative, within the same budget.
+        if (
+          attempt === 0 &&
+          knownModel(activeModel) &&
+          (failure.code === "MODEL" ||
+            failure.code === "QUOTA" ||
+            failure.code === "PROVIDER")
+        ) {
+          activeModel =
+            activeModel === DEFAULT_MODEL ? FALLBACK_MODEL : DEFAULT_MODEL;
+          continue;
+        }
+        if (failure.code === "PROVIDER") continue;
+        break;
       }
-      return parseResult(await res.json(), source);
+      try {
+        return {
+          items: parseResult(await res.json(), source),
+          model: knownModel(activeModel) ? activeModel : "custom",
+          usedFallback: activeModel !== model,
+        };
+      } catch {
+        failure = new GeminiError(
+          signal.aborted ? "TIMEOUT" : "INVALID_OUTPUT",
+        );
+      }
     } catch {
-      /* Transient errors and invalid schemas get at most one more attempt. */
+      failure = new GeminiError(
+        signal.aborted || Date.now() >= until ? "TIMEOUT" : "NETWORK",
+      );
+    }
+    if (
+      attempt === 0 &&
+      knownModel(activeModel) &&
+      (failure.code === "TIMEOUT" ||
+        failure.code === "NETWORK" ||
+        failure.code === "INVALID_OUTPUT")
+    ) {
+      activeModel =
+        activeModel === DEFAULT_MODEL ? FALLBACK_MODEL : DEFAULT_MODEL;
     }
   }
-  throw new Error("Provider unavailable");
+  throw failure;
+}
+
+export async function getCandidates(
+  source: string,
+  key: string,
+  model: string,
+  send = fetch,
+  timeout = 32000,
+) {
+  return (await getGeminiReview(source, key, model, send, timeout)).items;
 }

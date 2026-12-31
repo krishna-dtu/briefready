@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { problem, LIMIT } from "./review";
-import { getCandidates } from "./gemini";
+import { DEFAULT_MODEL, GeminiError, getGeminiReview } from "./gemini";
 
 const requestSchema = z
   .object({ source: z.string().min(1).max(LIMIT), consent: z.literal(true) })
@@ -45,20 +45,37 @@ export async function handleAnalysis(
     return response({ error: "Check your request and consent." }, 400);
   const key = env.GEMINI_API_KEY?.trim();
   if (!key)
-    return response({ error: "Use browser review on this deployment." }, 503);
+    return response(
+      {
+        error: "Use browser review on this deployment.",
+        code: "NOT_CONFIGURED",
+      },
+      503,
+    );
   if (Date.now() - windowStart >= 60000) {
     count = 0;
     windowStart = Date.now();
   }
-  if (++count > 12) return response({ error: "Cloud review is busy." }, 429);
+  if (++count > 12)
+    return response({ error: "Cloud review is busy.", code: "BUSY" }, 429);
   try {
-    const items = await getCandidates(
+    const result = await getGeminiReview(
       body.data.source,
       key,
-      env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+      env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
     );
-    return response({ items });
-  } catch {
-    return response({ error: "Use the browser result." }, 502);
+    return response(result);
+  } catch (error) {
+    const failure =
+      error instanceof GeminiError ? error : new GeminiError("PROVIDER");
+    console.warn(
+      "[gemini]",
+      failure.code,
+      failure.upstreamStatus ?? "no upstream status",
+    );
+    return response(
+      { error: "Use the browser result.", code: failure.code },
+      502,
+    );
   }
 }

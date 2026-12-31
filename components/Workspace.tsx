@@ -367,7 +367,9 @@ export function Workspace({
             )}
             <div className="under">
               {review.mode === "gemini"
-                ? "Browser + Gemini review"
+                ? "Reviewed with " +
+                  (review.modelName ?? "Gemini") +
+                  (review.usedFallback ? " (backup model)" : "")
                 : "Browser review"}
               <span aria-hidden="true"> · </span>Cleared on refresh
             </div>

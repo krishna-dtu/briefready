@@ -77,8 +77,9 @@ export function Guide() {
       <h3>Start with a message</h3>
       <p>
         Paste one request or load an example. English works best. Common Hindi
-        and Hinglish phrases are also recognised. Select Review request, or
-        press Ctrl / Cmd + Enter.
+        and Hinglish phrases are also recognised. Select Review request or
+        Browser only. If Gemini is available, choose Review with Gemini and
+        confirm to use it. Ctrl / Cmd + Enter runs the browser review.
       </p>
       <h3>Follow the evidence</h3>
       <p>

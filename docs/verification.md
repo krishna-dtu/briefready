@@ -5,15 +5,20 @@ The following checks cover the Next.js application in this repository. To reprod
 | Check | Observed result |
 | --- | --- |
 | TypeScript and production build | Passed |
-| Vitest | 101 tests passed. These include 53 review and draft checks, 40 decision and language checks and 8 provider and route checks. |
-| Playwright | 18 tests passed against the local production server in fresh Chromium contexts. |
+| Vitest | 108 tests passed, including review, decision, language, provider and route checks. |
+| Playwright | 19 tests passed against the local production server in fresh Chromium contexts, including the new mobile consent and backup-model journey. |
 | Production start | `npm start` served the editor and health endpoint on a supplied port with cloud review disabled. |
-| Optional Gemini provider | Simulated success, malformed responses, unsupported excerpts, quota limits and timeouts. No live key used. |
+| Optional Gemini provider | Simulated success, malformed responses, unsupported excerpts, quota limits, timeouts, fallback between Helium and Flash, rejected credentials and safe error reporting. No live key used. |
+| Deployment smoke test | Local production server with a simulated Helium HTTP 503 and successful Flash response. Version, fallback model and exact source excerpt verified. |
 | External users | No participant sessions recorded. |
+
+## Provider follow-up
+
+A live deployment test on 31 December 2026 showed that the configured key was detected, but the Gemini review fell back to the browser. The provider rejected or failed to return a usable result; the earlier code did not retain its error category. The key subsequently passed a model-list check. Version 2.1.1 makes Helium the default and adds bidirectional fallback, reserves time for the backup, reports the model used and includes a public deployment smoke test. These changes were verified using simulated provider responses. A successful live generation on the redeployed application is still required.
 
 ## Try a client reply
 
-Select **Bakery website** and **Review request**. Under **Questions**, record a reply to the contact page question. Choose **Brief and checklist** and enter “Connect the enquiry form to the bakery inbox” as the agreed task. Update the brief and confirm the task appears on the checklist. Check the previous decision under **Changes**. Save a working file, reopen it in another browser session and confirm that the task is still there.
+Select **Bakery website** and **Review request** or **Browser only**. Under **Questions**, record a reply to the contact page question. Choose **Brief and checklist** and enter “Connect the enquiry form to the bakery inbox” as the agreed task. Update the brief and confirm the task appears on the checklist. Check the previous decision under **Changes**. Save a working file, reopen it in another browser session and confirm that the task is still there.
 
 ## What the fixture counts mean
 

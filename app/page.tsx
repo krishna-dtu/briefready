@@ -1,5 +1,6 @@
 "use client";
 import type { Session } from "../lib/decisions";
+import { cloudMessage } from "../lib/cloud-status";
 import { useState, useEffect, useRef } from "react";
 import {
   FolderOpen,
@@ -23,8 +24,7 @@ export default function Page() {
   const [info, setInfo] = useState<
     "guide" | "privacy" | "new" | "replace" | "clear" | "cloud" | "edit" | null
   >(null);
-  const [cloud, setCloud] = useState(false),
-    [online, setOnline] = useState(false),
+  const [online, setOnline] = useState(false),
     [busy, setBusy] = useState(false);
   const [session, resume] = useState<Session>();
   const file = useRef<HTMLInputElement>(null);
@@ -39,7 +39,6 @@ export default function Page() {
       if (before !== field.current?.value || current.current) return;
       resume(opened);
       update(opened.review.source);
-      setCloud(false);
       setReview(opened.review);
       window.scrollTo(0, 0);
     } catch {
@@ -75,7 +74,6 @@ export default function Page() {
     setReview(null);
     setInfo(null);
     update(edit ? source : "");
-    setCloud(false);
     window.scrollTo(0, 0);
     focus();
   }
@@ -100,21 +98,25 @@ export default function Page() {
       focus();
     }
   }
-  async function run() {
-    if (busy || current.current) return;
+  function validRequest() {
     const warning = problem(source);
     if (warning) {
       setError(warning);
       focus();
-      return;
+      return false;
     }
+    return true;
+  }
+  async function run(useGemini = false) {
+    if (busy || current.current || !validRequest()) return;
     const result = localReview(source);
     let next = result;
-    if (online && cloud) {
+    if (online && useGemini) {
       const ctrl = new AbortController();
       current.current = ctrl;
       setBusy(true);
-      const timer = setTimeout(() => ctrl.abort("timeout"), 20000);
+      let issue: unknown;
+      const timer = setTimeout(() => ctrl.abort("timeout"), 35000);
       try {
         const r = await fetch("/api/analyze", {
           method: "POST",
@@ -122,17 +124,37 @@ export default function Page() {
           body: JSON.stringify({ source, consent: true }),
           signal: ctrl.signal,
         });
-        if (!r.ok) throw Error();
+        if (!r.ok) {
+          issue = (await r.json().catch(() => null))?.code;
+          throw Error();
+        }
         const data = await r.json();
         if (!Array.isArray(data.items)) throw Error();
-        next = { ...localReview(source, data.items), mode: "gemini" };
+        next = {
+          ...localReview(source, data.items),
+          mode: "gemini",
+          modelName:
+            data.model === "gemini-helium"
+              ? "Gemini Helium"
+              : data.model === "gemini-3.8-flash"
+                ? "Gemini 3.8 Flash"
+                : "Gemini",
+          usedFallback: data.usedFallback === true,
+        };
+        if (!data.items.length)
+          next.note =
+            "Gemini completed its review without returning additional excerpts. " +
+            next.note;
       } catch {
         if (ctrl.signal.reason === "cancel") return;
         next = {
           ...result,
           mode: "fallback",
           note:
-            "Gemini was unavailable. Browser review is ready. " + result.note,
+            "Gemini was unavailable. " +
+            cloudMessage(ctrl.signal.reason === "timeout" ? "TIMEOUT" : issue) +
+            " Browser review is ready. " +
+            result.note,
         };
       } finally {
         clearTimeout(timer);
@@ -243,7 +265,9 @@ export default function Page() {
                 }
               }}
             />
-            <div className="actionRow">
+            <div
+              className={"actionRow" + (online && !busy ? " withModel" : "")}
+            >
               <span id="counter" className={left ? "bad" : ""}>
                 {source.length.toLocaleString("en-US")} / 6,000
               </span>
@@ -255,8 +279,22 @@ export default function Page() {
                   <LoaderCircle className="spin" />
                   Cancel review
                 </button>
+              ) : online ? (
+                <div className="reviewChoices">
+                  <button className="secondary" onClick={() => void run()}>
+                    Browser only
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      if (validRequest()) setInfo("cloud");
+                    }}
+                  >
+                    Review with Gemini <ArrowRight />
+                  </button>
+                </div>
               ) : (
-                <button className="primary" onClick={run}>
+                <button className="primary" onClick={() => void run()}>
                   Review request <ArrowRight />
                 </button>
               )}
@@ -268,19 +306,12 @@ export default function Page() {
           <div className="dataLine">
             <span>
               <ShieldCheck />
-              {cloud
-                ? "Gemini will receive this request. Remove sensitive details."
-                : "Browser review. Nothing is saved automatically."}
+              {busy
+                ? "Reviewing with Gemini…"
+                : online
+                  ? "Browser only keeps text on this device. Gemini needs your permission."
+                  : "Browser review. Nothing is saved automatically."}
             </span>
-            {online && (
-              <button
-                disabled={busy}
-                className="link underline"
-                onClick={() => (cloud ? setCloud(false) : setInfo("cloud"))}
-              >
-                {cloud ? "Use browser only" : "Include Gemini review"}
-              </button>
-            )}
           </div>
           <section className="examples">
             <h2>Try an example</h2>
@@ -352,8 +383,8 @@ export default function Page() {
                     if (info === "replace") replace(examples[example].request);
                     else if (info === "clear") replace("");
                     else if (info === "cloud") {
-                      setCloud(true);
                       setInfo(null);
+                      void run(true);
                     } else reset(info === "edit");
                   }}
                 >

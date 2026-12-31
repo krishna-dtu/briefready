@@ -33,6 +33,8 @@ export type Review = {
   mode: "browser" | "gemini" | "fallback";
   note: string;
   candidates?: Candidate[];
+  modelName?: string;
+  usedFallback?: boolean;
 };
 export type Candidate = {
   quote: string;

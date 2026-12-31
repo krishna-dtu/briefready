@@ -87,13 +87,11 @@ test("resume in a clean browser with tasks, flags and edits intact", async ({
   try {
     await restored.goto("/");
     await restored.waitForLoadState("networkidle");
-    await restored
-      .getByLabel("Review file")
-      .setInputFiles({
-        name: d.suggestedFilename(),
-        mimeType: "application/json",
-        buffer,
-      });
+    await restored.getByLabel("Review file").setInputFiles({
+      name: d.suggestedFilename(),
+      mimeType: "application/json",
+      buffer,
+    });
     await expect(restored.locator(".Unclear")).toContainText("Photo gallery");
     await button(restored, "Brief").click();
     await expect(restored.locator(".Brief").first()).toContainText(
@@ -116,13 +114,11 @@ test("corrupt working files leave the editor available", async ({ page }) => {
     "[]",
     JSON.stringify({ source: "Imported text", version: "briefready/2.1" }),
   ]) {
-    await page
-      .getByLabel("Review file")
-      .setInputFiles({
-        name: "test.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(data),
-      });
+    await page.getByLabel("Review file").setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(data),
+    });
     await expect(page.locator("#error")).toContainText("valid BriefReady");
   }
   await tryExample(page);
@@ -161,12 +157,10 @@ test("a slow cloud request can be cancelled and reviewed locally", async ({
     await r.fulfill({ json: { items: [] } });
   });
   await page.reload();
-  await button(page, "Include Gemini review").click();
-  await button(page, "Allow for this review").click();
   await button(page, "Bakery website").click();
-  await button(page, "Review request").click();
+  await button(page, "Review with Gemini").click();
+  await button(page, "Allow for this review").click();
   await button(page, "Cancel review").click();
-  await button(page, "Use browser only").click();
-  await button(page, "Review request").click();
+  await button(page, "Browser only").click();
   await expect(page.locator(".Confirmed")).toContainText("Website");
 });

@@ -24,7 +24,7 @@ try {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ source, consent: true }),
-    signal: AbortSignal.timeout(40000),
+    signal: AbortSignal.timeout(30000),
     redirect: "error",
   });
   const data = await response.json();
@@ -43,7 +43,12 @@ try {
   if (!response.ok)
     throw Error(codes.includes(data.code) ? data.code : "ANALYSIS_FAILED");
   if (
-    !["gemini-helium", "gemini-3.8-flash", "custom"].includes(data.model) ||
+    ![
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+    ].includes(data.model) ||
     typeof data.usedFallback !== "boolean" ||
     !Array.isArray(data.items) ||
     !data.items.length ||

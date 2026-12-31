@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   write: false,
   format: "esm",
 });
-const { getGeminiReview, DEFAULT_MODEL } = await import(
+const { getGeminiReview } = await import(
   "data:text/javascript;base64," +
     Buffer.from(outputFiles[0].contents).toString("base64")
 );
@@ -25,7 +25,7 @@ try {
   const result = await getGeminiReview(
     source,
     process.env.GEMINI_API_KEY.trim(),
-    process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
+    process.env.GEMINI_MODEL?.trim() || "auto",
   );
   const records = result.items;
   if (!records.length || !records.every((i) => source.includes(i.quote)))

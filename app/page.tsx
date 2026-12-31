@@ -1,6 +1,7 @@
 "use client";
 import type { Session } from "../lib/decisions";
 import { cloudMessage } from "../lib/cloud-status";
+import { BROWSER_BUDGET_MS, modelLabel } from "../lib/model-policy";
 import { useState, useEffect, useRef } from "react";
 import {
   FolderOpen,
@@ -116,7 +117,7 @@ export default function Page() {
       current.current = ctrl;
       setBusy(true);
       let issue: unknown;
-      const timer = setTimeout(() => ctrl.abort("timeout"), 35000);
+      const timer = setTimeout(() => ctrl.abort("timeout"), BROWSER_BUDGET_MS);
       try {
         const r = await fetch("/api/analyze", {
           method: "POST",
@@ -133,12 +134,7 @@ export default function Page() {
         next = {
           ...localReview(source, data.items),
           mode: "gemini",
-          modelName:
-            data.model === "gemini-helium"
-              ? "Gemini Helium"
-              : data.model === "gemini-3.8-flash"
-                ? "Gemini 3.8 Flash"
-                : "Gemini",
+          modelName: modelLabel(data.model),
           usedFallback: data.usedFallback === true,
         };
         if (!data.items.length)

@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { problem, LIMIT } from "./review";
-import { DEFAULT_MODEL, GeminiError, getGeminiReview } from "./gemini";
+import { GeminiError, getGeminiReview } from "./gemini";
+import { DEFAULT_SELECTION } from "./model-policy";
 
 const requestSchema = z
   .object({ source: z.string().min(1).max(LIMIT), consent: z.literal(true) })
   .strict();
 const response = (body: object, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-// An intentionally conservative per-instance quota. Use host-level limits for multiple replicas.
-let count = 0,
-  windowStart = Date.now();
+// Limit simultaneous reviews; the provider router accounts for each model separately.
+let activeReviews = 0;
 async function readBody(r: Request) {
   if (!r.body) return null;
   const reader = r.body.getReader();
@@ -52,22 +52,24 @@ export async function handleAnalysis(
       },
       503,
     );
-  if (Date.now() - windowStart >= 60000) {
-    count = 0;
-    windowStart = Date.now();
-  }
-  if (++count > 12)
+  if (activeReviews >= 6)
     return response({ error: "Cloud review is busy.", code: "BUSY" }, 429);
+  activeReviews++;
   try {
     const result = await getGeminiReview(
       body.data.source,
       key,
-      env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
+      env.GEMINI_MODEL?.trim() || DEFAULT_SELECTION,
+      fetch,
+      undefined,
+      { signal: r.signal },
     );
     return response(result);
   } catch (error) {
     const failure =
       error instanceof GeminiError ? error : new GeminiError("PROVIDER");
+    if (failure.code === "CANCELLED")
+      return response({ error: "Review cancelled.", code: "CANCELLED" }, 499);
     console.warn(
       "[gemini]",
       failure.code,
@@ -75,7 +77,9 @@ export async function handleAnalysis(
     );
     return response(
       { error: "Use the browser result.", code: failure.code },
-      502,
+      failure.code === "QUOTA" || failure.code === "BUSY" ? 429 : 502,
     );
+  } finally {
+    activeReviews--;
   }
 }

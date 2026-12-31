@@ -12,7 +12,8 @@ export const cloudMessages = {
   INVALID_OUTPUT:
     "Gemini returned a response that could not be safely matched to the original request.",
   NETWORK: "The server could not reach Gemini. Try again later.",
-  BUSY: "The review service is busy. Try again in a minute.",
+  BUSY: "Available Gemini models are busy or cooling down. Try again shortly.",
+  CANCELLED: "The extra review was cancelled.",
 } as const;
 
 export type CloudCode = keyof typeof cloudMessages;

@@ -200,7 +200,7 @@ for (const status of [200, 502]) {
             status === 200
               ? {
                   items: [{ quote: "Parcel dimensions", kind: "Constraint" }],
-                  model: "gemini-helium",
+                  model: "gemini-3.5-flash-lite",
                   usedFallback: false,
                 }
               : { code: "QUOTA" },
@@ -218,7 +218,7 @@ for (const status of [200, 502]) {
       expect(calls).toBe(1);
       if (status === 200) {
         await expect(page.locator(".under")).toContainText(
-          "Reviewed with Gemini Helium",
+          "Reviewed with Gemini 3.5 Flash Lite",
         );
         await expect(page.locator(".Unclear")).toContainText(
           "Parcel dimensions",
@@ -291,7 +291,7 @@ test("on a narrow screen, Gemini consent is optional and a backup review identif
     return r.fulfill({
       json: {
         items: [{ quote: "Parcel dimensions", kind: "Constraint" }],
-        model: "gemini-3.8-flash",
+        model: "gemini-3.1-flash-lite",
         usedFallback: true,
       },
     });
@@ -307,7 +307,7 @@ test("on a narrow screen, Gemini consent is optional and a backup review identif
   await button(page, "Review with Gemini").click();
   await button(page, "Allow for this review").click();
   await expect(page.locator(".under")).toContainText(
-    "Reviewed with Gemini 3.8 Flash (backup model)",
+    "Reviewed with Gemini 3.1 Flash Lite (backup model)",
   );
   expect(calls).toBe(1);
   await noOverflow(page);

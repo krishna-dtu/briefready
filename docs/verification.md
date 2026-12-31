@@ -5,16 +5,16 @@ The following checks cover the Next.js application in this repository. To reprod
 | Check | Observed result |
 | --- | --- |
 | TypeScript and production build | Passed |
-| Vitest | 108 tests passed, including review, decision, language, provider and route checks. |
+| Vitest | 124 tests passed, including review, decision, language, provider and route checks. |
 | Playwright | 19 tests passed against the local production server in fresh Chromium contexts, including the new mobile consent and backup-model journey. |
 | Production start | `npm start` served the editor and health endpoint on a supplied port with cloud review disabled. |
-| Optional Gemini provider | Simulated success, malformed responses, unsupported excerpts, quota limits, timeouts, fallback between Helium and Flash, rejected credentials and safe error reporting. No live key used. |
-| Deployment smoke test | Local production server with a simulated Helium HTTP 503 and successful Flash response. Version, fallback model and exact source excerpt verified. |
+| Optional Gemini provider | Simulated success, malformed responses, unsupported excerpts, quota limits, timeouts, ordered fallback among four text models, per-model rolling minute and daily caps, provider cooldowns, cancellation, rejected credentials and safe error reporting. No live key used. |
+| Deployment smoke test | Local production server with simulated 429 from 3.5 Flash Lite, 503 from 3.1 Flash Lite and success from 3.8 Flash. A repeated call skipped both models during cooldown. Version, fallback model and exact source excerpt verified. The direct provider check also passed against the fixture. |
 | External users | No participant sessions recorded. |
 
 ## Provider follow-up
 
-A live deployment test on 31 December 2026 showed that the configured key was detected, but the Gemini review fell back to the browser. The provider rejected or failed to return a usable result; the earlier code did not retain its error category. The key subsequently passed a model-list check. Version 2.1.1 makes Helium the default and adds bidirectional fallback, reserves time for the backup, reports the model used and includes a public deployment smoke test. These changes were verified using simulated provider responses. A successful live generation on the redeployed application is still required.
+A live deployment test on 31 December 2026 showed that the configured key was detected, but the Gemini review fell back to the browser. The provider rejected or failed to return a usable result; the earlier code did not retain its error category. The key subsequently passed a model-list check. Version 2.1.2 changes the default to the two high-quota Flash Lite models and adds two Flash backups, configurable within the supported pool. Helium is excluded because it was slow and failed for the deployment. The new build enforces per-model in-memory caps, respects provider cooldowns, and reduces the provider time budget. The changes are tested using simulated responses; real model access and performance must be checked on the redeployed application using the team's existing key.
 
 ## Try a client reply
 
